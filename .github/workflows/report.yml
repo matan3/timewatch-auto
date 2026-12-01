@@ -23,6 +23,14 @@ on:
         description: "Behave like the daily run (random minute in the run window). Used by the external scheduler."
         type: boolean
         default: false
+      project_code:
+        description: "Optional: project code for this run (overrides the PROJECT_CODE variable)"
+        type: string
+        default: ""
+      home_days:
+        description: "Optional: home days for this run, e.g. mon,wed (overrides HOME_DAYS)"
+        type: string
+        default: ""
       test_push:
         description: "Send a test phone notification only (changes nothing)"
         type: boolean
@@ -67,8 +75,8 @@ jobs:
           TEST_ALERT: ${{ github.event_name == 'workflow_dispatch' && inputs.test_alert }}
           INSPECT_DATES: ${{ inputs.inspect_dates }}
           # Optional. If empty, project and location are copied from the same weekday last week.
-          PROJECT_CODE: ${{ vars.PROJECT_CODE }}
-          HOME_DAYS: ${{ vars.HOME_DAYS }}
+          PROJECT_CODE: ${{ inputs.project_code || vars.PROJECT_CODE }}
+          HOME_DAYS: ${{ inputs.home_days || vars.HOME_DAYS }}
           HOME_TEXT: ${{ vars.HOME_TEXT }}
           OFFICE_TEXT: ${{ vars.OFFICE_TEXT }}
         run: python tw_report.py

@@ -194,7 +194,12 @@ class TimeWatch:
         return (project_code, remark) from it, or None."""
         for k in range(1, weeks + 1):
             prev = (d - timedelta(days=7 * k)).isoformat()
-            data, _ = self.edit_form(prev)
+            try:
+                data, _ = self.edit_form(prev)
+            except TWError:
+                # e.g. last month's days can't be opened once that month is closed
+                print(f"  (couldn't read {prev}, trying an earlier week)")
+                continue
             if data.get("ehh0", "").strip() and data.get("excuse", "0").strip() in ("", "0"):
                 return data.get("task0", "0"), data.get("remark", ""), prev
         return None
