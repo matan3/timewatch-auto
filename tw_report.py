@@ -358,6 +358,7 @@ def main():
         # Diagnostic: show how the attendance page was read (dates and status only).
         soup = BeautifulSoup(tw.month_page(), "html.parser")
         rows = soup.find_all("tr", class_="update-data")
+        print("Attendance page: " + re.sub(r"(ee|e|ie|tl)=\d+", r"\1=***", tw.punch_path))
         print(f"Attendance rows found: {len(rows)}")
         for row in rows:
             text = row.get_text(" ", strip=True)
