@@ -321,6 +321,8 @@ def main():
     home_days_raw = env("HOME_DAYS")
     home_days = ({x.strip().lower()[:3] for x in home_days_raw.split(",")}
                  if home_days_raw else None)
+    # Fill only today or yesterday; older empty days are reported, not filled.
+    max_age = int(env("MAX_AGE_DAYS", "1"))
     home_text = env("HOME_TEXT", "בית")
     office_text = env("OFFICE_TEXT", "לקוח")
     default_hours = parse_hhmm(env("DEFAULT_HOURS", "9:00"), "DEFAULT_HOURS")
@@ -409,6 +411,14 @@ def main():
             ds = d.isoformat()
             if ds in submitted:
                 alerts.append(f"{ds} ({d:%a}): sent, but TimeWatch still shows it as missing")
+                handled.add(ds)
+                continue
+            age = (today - d).days
+            if age > max_age:
+                # Too old to fill automatically - only remind about the last week.
+                if age <= 7 and d.weekday() not in (4, 5) and day_type in WORKDAY_TYPES:
+                    alerts.append(f"{ds} ({d:%a}): still empty and too old to fill "
+                                  "automatically - please fill it by hand")
                 handled.add(ds)
                 continue
             if d.weekday() in (4, 5):  # Friday, Saturday - never filled
