@@ -112,6 +112,21 @@ class TimeWatch:
         self.csrf = m.group(1)
         return html
 
+    def prev_month_missing(self, today):
+        """Read-only: workdays (Sun-Thu) of last month still marked missing."""
+        first = today.replace(day=1)
+        last = first - timedelta(days=1)
+        path = re.sub(r"([?&]m=)\d+", rf"\g<1>{last.month}", self.punch_path)
+        path = re.sub(r"([?&]y=)\d+", rf"\g<1>{last.year}", path)
+        if "m=" not in path:
+            path += f"&m={last.month}&y={last.year}"
+        r = self.s.get(BASE + path, timeout=30)
+        r.raise_for_status()
+        html = r.content.decode("utf-8", errors="replace")
+        days = self.missing_days(html, last, None)
+        return [(d, t) for d, t in days
+                if d.month == last.month and d.weekday() not in (4, 5) and t in WORKDAY_TYPES]
+
     @staticmethod
     def missing_days(html, today, default_hours):
         """Return [(date, day_type)] for days up to today flagged as missing."""
@@ -451,6 +466,16 @@ def main():
         title = "ניסיון – לא נשלח כלום ל-TimeWatch" if dry else "עדכנתי בהצלחה ✅"
         prefix = "הייתי מדווח:\n" if dry else ""
         push(title, prefix + "\n".join(done_lines), tag="test_tube" if dry else "white_check_mark")
+
+    # Safety net for the month boundary: a day missed at the end of last month
+    # can't be filled once the month is closed, so tell the user.
+    if today.day <= 7:
+        try:
+            for d, _ in tw.prev_month_missing(today):
+                alerts.append(f"{d.isoformat()} ({d:%a}): last month's day is still empty "
+                              "- please fill it by hand")
+        except (TWError, requests.RequestException) as e:
+            print(f"(couldn't check last month: {e})")
 
     if failed:
         alerts.append(f"TimeWatch refused: {', '.join(failed)} - please fill by hand")
